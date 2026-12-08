@@ -225,9 +225,13 @@ async function resolveLink(raw) {
   catch (e) { return toast('상품 정보를 불러오지 못했어요'); }
   let price = j.price;
   if (!price) { const p = prompt(`'${j.title.slice(0, 30)}'\n가격을 찾지 못했어요. 전체 가격을 입력해 주세요(원)`); price = +String(p || '').replace(/[^\d]/g, ''); if (!price) return toast('가격이 없어 불러오기를 취소했어요'); }
-  const q = j.title.match(/(\d+(?:\.\d+)?)\s*(kg|KG|Kg|g|G|L|l|ml|mL|ML|구|개입|개|팩|입|봉)(?![a-zA-Z가-힣])/);
+  // 개수(24개·30구 등)가 있으면 나눌 단위로, 없으면 무게·용량으로
+  const T = j.title.replace(/,/g, ' ');
+  const cnt = T.match(/(?:[x×*]\s*)?(\d+)\s*(개입|개|구|팩|입|봉|병|캔|팩)(?![a-zA-Z가-힣])/) || T.match(/[x×*]\s*(\d+)(?!\s*(?:kg|g|ml|l))/i);
+  const wt = T.match(/(\d+(?:\.\d+)?)\s*(kg|g|ml|l)(?![a-zA-Z])/i);
   let kg = 1, u = '개';
-  if (q) { kg = +q[1]; u = q[2].toLowerCase().replace('ml', 'ml'); if (u === 'g' && kg >= 1000) { kg /= 1000; u = 'kg'; } if (u === 'l') u = 'L'; if (u === '개입' || u === '입') u = '개'; }
+  if (cnt) { kg = +cnt[1]; u = (cnt[2] === '구' ? '구' : cnt[2] === '팩' ? '팩' : '개'); }
+  else if (wt) { kg = +wt[1]; u = wt[2].toLowerCase(); if (u === 'g' && kg >= 1000) { kg /= 1000; u = 'kg'; } if (u === 'l') u = 'L'; if (u === 'ml' && kg >= 1000) { kg /= 1000; u = 'L'; } }
   const short = j.title.length > 22 ? j.title.slice(0, 22) + '…' : j.title;
   S.party = { ...S.party, title: short, name: short + ' 쪼개기', seller: j.site || new URL(j.url || m[0]).hostname, total: price, kg, u, img: j.image || null, joined: 1, me: false };
   re(); toast('상품을 불러왔어요');
